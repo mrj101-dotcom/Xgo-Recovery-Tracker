@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xgo Recovery Tracker</title>
+<style>
+  *{box-sizing:border-box} body{font-family:system-ui,Arial,sans-serif;margin:0;background:#0e1a12;color:#eaf7ee}
+  header{padding:20px;text-align:center;background:linear-gradient(135deg,#4ade80,#0e7a3d)}
+  header h1{margin:0;color:#04160a} header p{margin:6px 0 0;color:#0b3d1e}
+  main{max-width:720px;margin:0 auto;padding:16px}
+  .card{background:#16281c;border:1px solid #2a4a35;border-radius:12px;padding:14px;margin:12px 0}
+  label{display:block;margin:8px 0 4px;color:#a8cbb2}
+  input,select,textarea,button{width:100%;padding:10px;border-radius:8px;border:1px solid #2a4a35;background:#0b1a10;color:#eaf7ee;font-size:1em}
+  button{background:#4ade80;color:#04160a;font-weight:700;border:0;cursor:pointer;margin-top:10px}
+  button.secondary{background:transparent;color:#a8cbb2;border:1px solid #2a4a35}
+  table{width:100%;border-collapse:collapse} td,th{padding:8px;border-bottom:1px solid #2a4a35;text-align:left}
+  .del{width:auto;padding:4px 10px;margin:0;background:#7f1d1d;color:#fff}
+  .note{font-size:.85em;color:#a8cbb2}
+  .big{font-size:1.6em;font-weight:700}
+</style>
+</head>
+<body>
+<header><h1>Xgo Recovery Tracker</h1><p>A simple diary for exercises, appointments and how you're feeling. Your notes stay on your device.</p></header>
+<main>
+  <div class="card"><span class="note">Days logged</span><div class="big" id="dayCount">0</div><p class="note" id="avgPain"></p><p class="note" id="weekSummary"></p></div>
+  <form id="form" class="card">
+    <label for="date">Date</label><input id="date" type="date" required>
+    <label for="exercise">Exercise / activity</label>
+    <input id="exercise" required placeholder="e.g. Walking, Stretches, Physio session">
+    <label for="pain">Pain / discomfort (0 = none, 10 = worst)</label>
+    <input id="pain" type="range" min="0" max="10" value="3"> <span id="painVal">3</span>
+    <label for="notes">Notes (optional)</label>
+    <textarea id="notes" rows="2" placeholder="How did it feel? Anything to tell your physio?"></textarea>
+    <button type="submit">Add log entry</button>
+  </form>
+  <div class="card">
+    <h2 style="margin-top:0">Appointments</h2>
+    <form id="apptForm">
+      <label for="apptDate">Date &amp; time</label><input id="apptDate" type="datetime-local" required>
+      <label for="apptWhat">Appointment</label><input id="apptWhat" required placeholder="e.g. Physiotherapy, Doctor, MRI">
+      <label for="apptWhere">Where</label><input id="apptWhere" placeholder="e.g. Clinic name and suburb">
+      <button type="submit">Add appointment</button>
+    </form>
+    <table><thead><tr><th>When</th><th>What</th><th>Where</th><th></th></tr></thead><tbody id="apptRows"></tbody></table>
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">Log</h2>
+    <table><thead><tr><th>Date</th><th>Exercise</th><th>Pain</th><th>Notes</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+    <p class="note">This is a personal diary, not medical advice and not a diagnosis tool. Always follow your own clinician's advice, and seek urgent care if something gets much worse.</p>
+    <button class="secondary" id="exportBtn" type="button">Download log as CSV</button>
+    <button class="secondary" id="clearBtn" type="button">Clear log</button>
+  </div>
+  <p class="note" style="text-align:center">Xgo Recovery Tracker v1.1 — personal diary, demo only. Not medical advice.</p>
+</main>
+<script>
+const KEY='xgo_recovery_v1', AKEY='xgo_recovery_appts_v1';
+let logs=[], appts=[];
+try{logs=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){logs=[]}
+try{appts=JSON.parse(localStorage.getItem(AKEY)||'[]')}catch(e){appts=[]}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function render(){
+  $('dayCount').textContent=logs.length;
+  $('avgPain').textContent=logs.length?('Average pain: '+(logs.reduce((a,l)=>a+Number(l.pain),0)/logs.length).toFixed(1)+' / 10'):'';
+  (function(){
+    const now=new Date(); const weekAgo=new Date(now.getFullYear(),now.getMonth(),now.getDate()-6);
+    const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    const wk=logs.filter(l=>l.date>=iso(weekAgo));
+    if(!wk.length){$('weekSummary').textContent='Last 7 days: nothing logged yet.';return;}
+    const counts={}; wk.forEach(l=>{counts[l.exercise]=(counts[l.exercise]||0)+1});
+    const top=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0];
+    const avg=(wk.reduce((a,l)=>a+Number(l.pain),0)/wk.length).toFixed(1);
+    $('weekSummary').textContent='Last 7 days: '+wk.length+' day'+(wk.length===1?'':'s')+' logged · Most common: '+top+' · Average pain '+avg+' / 10';
+  })();
+  $('rows').innerHTML=logs.map((l,i)=>'<tr><td>'+esc(l.date)+'</td><td>'+esc(l.exercise)+'</td><td>'+esc(l.pain)+' / 10</td><td>'+esc(l.notes||'')+'</td><td><button class="del" data-i="'+i+'">Delete</button></td></tr>').join('')||'<tr><td colspan="5">No entries yet.</td></tr>';
+  $('apptRows').innerHTML=appts.map((a,i)=>'<tr><td>'+esc(a.when.replace('T',' '))+'</td><td>'+esc(a.what)+'</td><td>'+esc(a.where||'')+'</td><td><button class="del" data-a="'+i+'">Delete</button></td></tr>').join('')||'<tr><td colspan="4">No appointments added yet.</td></tr>';
+  localStorage.setItem(KEY,JSON.stringify(logs)); localStorage.setItem(AKEY,JSON.stringify(appts));
+}
+var _d=new Date(); $('date').value=_d.getFullYear()+'-'+String(_d.getMonth()+1).padStart(2,'0')+'-'+String(_d.getDate()).padStart(2,'0');
+$('pain').addEventListener('input',()=>$('painVal').textContent=$('pain').value);
+$('form').addEventListener('submit',e=>{e.preventDefault();
+  logs.unshift({date:$('date').value,exercise:$('exercise').value.trim(),pain:$('pain').value,notes:$('notes').value.trim()});
+  $('exercise').value=''; $('notes').value=''; render();});
+$('apptForm').addEventListener('submit',e=>{e.preventDefault();
+  appts.push({when:$('apptDate').value,what:$('apptWhat').value.trim(),where:$('apptWhere').value.trim()});
+  appts.sort((a,b)=>a.when.localeCompare(b.when)); $('apptWhat').value=''; $('apptWhere').value=''; render();});
+document.addEventListener('click',e=>{if(!e.target.classList.contains('del'))return;
+  if(e.target.dataset.i!==undefined)logs.splice(Number(e.target.dataset.i),1);
+  if(e.target.dataset.a!==undefined)appts.splice(Number(e.target.dataset.a),1); render();});
+$('clearBtn').addEventListener('click',()=>{if(confirm('Clear the whole log?')){logs=[];render();}});
+$('exportBtn').addEventListener('click',()=>{
+  const csv='Date,Exercise,Pain,Notes\n'+logs.map(l=>[l.date,l.exercise,l.pain,l.notes||''].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='xgo-recovery-log.csv'; a.click();});
+render();
+</script>
+</body>
+</html>
