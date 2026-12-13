@@ -81,3 +81,10 @@ v100.0 re-test, 13 Dec 2026: `node --check` pass (script extracted to `/tmp/reco
 v1.1.3 re-test, 13 Dec 2026: `node --check` pass; jsdom 9/9 pass — page loads, demo log seeded with 2 entries and labelled "Demo log · simulated entries only", log/appointment add, delete, pain slider and weekly summary work and are logged, Clear log works.
 
 v1.1.2 re-test, 13 Dec 2026: `node --check` pass; jsdom 8/8 pass — page loads, demo log seeded with 2 entries and labelled "Demo log · simulated entries only", core actions work and are logged, Clear log works.
+
+---
+© 2026 Joel Garland / Xgo — All rights reserved. Do not copy, redistribute or use commercially without permission.
+
+## Contribute
+
+Want to help add to this project? See [CONTRIBUTING.md](CONTRIBUTING.md). Contributions are welcome via pull request and are licensed to Joel Garland / Xgo — see CONTRIBUTING.md for details.
