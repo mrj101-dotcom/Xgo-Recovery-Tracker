@@ -3,112 +3,265 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Xgo Recovery Tracker</title>
+<title>Xgo Recovery Tracker v100.0</title>
 <style>
-  *{box-sizing:border-box} body{font-family:system-ui,Arial,sans-serif;margin:0;background:#0e1a12;color:#eaf7ee}
+  *{box-sizing:border-box} body{font-family:system-ui,Arial,sans-serif;margin:0;background:#0e1a12;color:#eaf7ee;line-height:1.5}
   header{padding:14px 16px;text-align:center;background:linear-gradient(135deg,#4ade80,#0e7a3d)}
-  header h1{margin:0;color:#04160a} header p{margin:6px 0 0;color:#0b3d1e}
+  header h1{margin:0;color:#04160a;font-size:1.35em} header p{margin:6px 0 0;color:#0b3d1e;max-width:620px;margin-left:auto;margin-right:auto}
   main{max-width:720px;margin:0 auto;padding:16px}
   .card{background:rgba(22,40,28,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid #2a4a35;border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 8px 24px rgba(0,0,0,.25)}
   label{display:block;margin:8px 0 4px;color:#a8cbb2}
   input,select,textarea,button{width:100%;padding:10px;border-radius:8px;border:1px solid #2a4a35;background:#0b1a10;color:#eaf7ee;font-size:1em}
   button{background:#4ade80;color:#04160a;font-weight:700;border:0;cursor:pointer;margin-top:10px}
   button.secondary{background:transparent;color:#a8cbb2;border:1px solid #2a4a35}
-  table{width:100%;border-collapse:collapse} td,th{padding:8px;border-bottom:1px solid #2a4a35;text-align:left}
-  .del{width:auto;padding:4px 10px;margin:0;background:#7f1d1d;color:#fff}
+  button.ghost{background:transparent;color:#eaf7ee;border:1px solid #2a4a35}
+  .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 160px}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap}.btnrow button{flex:1 1 160px}
+  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
+  table{width:100%;min-width:520px;border-collapse:collapse} td,th{padding:8px;border-bottom:1px solid #2a4a35;text-align:left;vertical-align:top}
+  th{color:#a8cbb2;font-size:.9em}
+  .del{width:auto;padding:4px 10px;margin:0;background:#7f1d1d;color:#fff;min-height:36px}
+  .edit{width:auto;padding:4px 10px;margin:0 6px 0 0;background:transparent;color:#a8cbb2;border:1px solid #2a4a35;min-height:36px}
   .note{font-size:.85em;color:#a8cbb2}
-  .big{font-size:1.6em;font-weight:700;font-variant-numeric:tabular-nums} body{line-height:1.5} button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #4ade80;outline-offset:2px} button,input,select,textarea{min-height:44px} button,input,select,textarea{touch-action:manipulation;-webkit-tap-highlight-color:transparent} .card{content-visibility:auto;contain-intrinsic-size:auto 220px} table{font-variant-numeric:tabular-nums}
+  .big{font-size:1.6em;font-weight:700;font-variant-numeric:tabular-nums}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #4ade80;outline-offset:2px}
+  button,input,select,textarea{min-height:44px} button,input,select,textarea{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .card{content-visibility:auto;contain-intrinsic-size:auto 220px} table{font-variant-numeric:tabular-nums}
   .demo-log{list-style:none;padding:0;margin:8px 0 0;max-height:180px;overflow:auto;font-size:.88em} .demo-log li{padding:7px 0;border-bottom:1px solid #2a4a35;display:flex;gap:8px} .demo-log time{color:#a8cbb2;flex-shrink:0;font-variant-numeric:tabular-nums} .log-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap} .log-head button{width:auto;margin:0;padding:8px 14px;min-height:40px}
-  @media (max-width:600px){main{padding:12px}}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+  .stat{background:#0b1a10;border:1px solid #2a4a35;border-radius:12px;padding:10px}.stat b{display:block;font-size:1.15em;font-variant-numeric:tabular-nums}.stat span{font-size:.82em;color:#a8cbb2}
+  .pain-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+  .pain-none{background:#4ade80}.pain-mild{background:#a3e635}.pain-mod{background:#facc15}.pain-high{background:#fb923c}.pain-severe{background:#ef4444}
+  canvas{width:100%;height:180px;display:block;background:#0b1a10;border:1px solid #2a4a35;border-radius:12px}
+  .hint{font-size:.85em;color:#facc15;margin:6px 0 0}.error{font-size:.85em;color:#fca5a5;margin:6px 0 0}
+  #undoBar{display:none}.chip{display:inline-block;padding:2px 8px;border:1px solid #2a4a35;border-radius:999px;font-size:.82em;color:#a8cbb2;margin:2px 4px 2px 0}
+  .today-reminder{border-color:#4ade80}
+  @media (max-width:600px){main{padding:12px}.stats{grid-template-columns:repeat(3,1fr);gap:8px}.stat{padding:8px}.stat b{font-size:1em}header h1{font-size:1.2em}}
+  @media (max-width:375px){main{padding:10px}.card{padding:12px}.stats{grid-template-columns:1fr 1fr}.btnrow button{flex-basis:100%}}
+  @media print{
+    body{background:#fff;color:#000} header{background:none;color:#000} header h1,header p{color:#000}
+    .card{background:#fff;border:1px solid #999;box-shadow:none;break-inside:avoid}
+    form,.demo-log,.log-head,#undoBar,.no-print,.btnrow button{display:none !important}
+    #printSummary{display:block !important} canvas{border-color:#999}
+    main{max-width:100%} a{color:#000}
+  }
+  #printSummary{display:none}
 </style>
 </head>
 <body>
 <header><h1><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#04160a" stroke-width="2" aria-hidden="true"><path d="M12 21C7 16.5 2 13 2 8.5 2 5.5 4.5 3 7.5 3c1.7 0 3.3.9 4.5 2.4C13.2 3.9 14.8 3 16.5 3 19.5 3 22 5.5 22 8.5c0 4.5-5 8-10 12.5z"/></svg> Xgo Recovery Tracker</h1><p>A simple diary for exercises, appointments and how you're feeling. Your notes stay on your device.</p></header>
 <main>
-  <div class="card"><span class="note">Days logged</span><div class="big" id="dayCount">0</div><p class="note" id="avgPain"></p><p class="note" id="weekSummary"></p></div>
+  <div class="card today-reminder" id="todayCard" hidden><strong>Log today?</strong><p class="note" style="margin:6px 0 0">No entry logged for today yet — a quick note now makes the trend clearer later. Browser-only reminder; nothing is sent anywhere.</p><div class="btnrow"><button type="button" id="todayGoBtn">Log today</button><button type="button" class="secondary" id="todayDismissBtn">Not today</button></div></div>
+
+  <div class="card" aria-live="polite"><span class="note">Days logged</span><div class="big" id="dayCount">0</div><p class="note" id="avgPain"></p><p class="note" id="weekSummary"></p><p class="note" id="trendLine"></p>
+    <div class="stats" aria-label="Recovery summary">
+      <div class="stat"><b id="streakEl">0 days</b><span>Current streak</span></div>
+      <div class="stat"><b id="lowPainEl">—</b><span>Lowest pain</span></div>
+      <div class="stat"><b id="highPainEl">—</b><span>Highest pain</span></div>
+      <div class="stat"><b id="monthEl">0</b><span>Logged this month</span></div>
+      <div class="stat"><b id="apptCountEl">0</b><span>Appointments listed</span></div>
+      <div class="stat"><b id="lastEl">—</b><span>Last logged</span></div>
+    </div>
+  </div>
+
+  <div class="card"><h2 style="margin:0 0 6px;font-size:1em">Pain over time — last 30 days</h2><p class="note" style="margin:0 0 8px">0 = none, 10 = worst. Chart is drawn on this device only, from your diary entries.</p><canvas id="painChart" width="640" height="180" role="img" aria-label="Line chart of pain scores over the last 30 days"></canvas><p class="note" id="chartFallback"></p></div>
+
   <div class="card" aria-label="Demo log"><div class="log-head"><h2 style="margin:0;font-size:1em">Demo log</h2><button class="secondary" id="clearLogBtn" type="button" style="width:auto;margin:0">Clear log</button></div><p class="note" style="margin:4px 0 0">Demo log &middot; simulated entries only</p><ul class="demo-log" id="demoLog"></ul><p class="note">Privacy: your diary stays on this device only (localStorage) &mdash; nothing is sent anywhere, no account, no tracking. Not medical advice.</p></div>
+
   <form id="form" class="card">
-    <label for="date">Date</label><input id="date" type="date" required>
+    <h2 style="margin:0;font-size:1em" id="formTitle">Add a log entry</h2>
+    <div class="row"><div><label for="date">Date</label><input id="date" type="date" required></div>
+    <div><label for="pain">Pain / discomfort (0 = none, 10 = worst)</label><input id="pain" type="range" min="0" max="10" step="1" value="3" aria-describedby="painDesc"> <span id="painVal">3</span> <span id="painDesc" class="note">Mild</span></div></div>
+    <p class="hint" id="dupHint" hidden>Same date and exercise already logged — you can still save it, or edit the earlier one below.</p>
     <label for="exercise">Exercise / activity</label>
-    <input id="exercise" required placeholder="e.g. Walking, Stretches, Physio session">
-    <label for="pain">Pain / discomfort (0 = none, 10 = worst)</label>
-    <input id="pain" type="range" min="0" max="10" value="3"> <span id="painVal">3</span>
-    <label for="notes">Notes (optional)</label>
-    <textarea id="notes" rows="2" placeholder="How did it feel? Anything to tell your physio?"></textarea>
-    <button type="submit">Add log entry</button>
+    <input id="exercise" required maxlength="120" placeholder="e.g. Walking, Stretches, Physio session">
+    <label for="notes">Notes (optional, max 500 characters)</label>
+    <textarea id="notes" rows="2" maxlength="500" placeholder="How did it feel? Anything to tell your physio?"></textarea>
+    <p class="error" id="formError" role="alert" hidden></p>
+    <div class="btnrow"><button type="submit" id="submitBtn">Add log entry</button><button type="button" class="secondary" id="cancelEditBtn" hidden>Cancel edit</button></div>
   </form>
+
+  <div class="card" id="undoBar"><p class="note" style="margin:0" id="undoText">Entry deleted.</p><button type="button" class="secondary" id="undoBtn">Undo delete</button></div>
+
   <div class="card">
     <h2 style="margin-top:0">Appointments</h2>
+    <p class="note" style="margin-top:0">A manual list only — no real appointments are booked, synced or reminded by this app.</p>
     <form id="apptForm">
       <label for="apptDate">Date &amp; time</label><input id="apptDate" type="datetime-local" required>
-      <label for="apptWhat">Appointment</label><input id="apptWhat" required placeholder="e.g. Physiotherapy, Doctor, MRI">
-      <label for="apptWhere">Where</label><input id="apptWhere" placeholder="e.g. Clinic name and suburb">
+      <label for="apptWhat">Appointment</label><input id="apptWhat" required maxlength="120" placeholder="e.g. Physiotherapy, Doctor, MRI">
+      <label for="apptWhere">Where</label><input id="apptWhere" maxlength="120" placeholder="e.g. Clinic name and suburb">
       <button type="submit">Add appointment</button>
     </form>
-    <table><thead><tr><th>When</th><th>What</th><th>Where</th><th></th></tr></thead><tbody id="apptRows"></tbody></table>
+    <div class="table-wrap"><table><thead><tr><th scope="col">When</th><th scope="col">What</th><th scope="col">Where</th><th scope="col"><span class="note">Actions</span></th></tr></thead><tbody id="apptRows"></tbody></table></div>
   </div>
+
   <div class="card">
     <h2 style="margin-top:0">Log</h2>
-    <table><thead><tr><th>Date</th><th>Exercise</th><th>Pain</th><th>Notes</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+    <div class="row"><div><label for="searchInput">Search log</label><input id="searchInput" type="search" placeholder="Search exercise or notes"></div>
+    <div><label for="sortSelect">Sort by</label><select id="sortSelect"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="pain-high">Highest pain first</option><option value="pain-low">Lowest pain first</option></select></div></div>
+    <p class="note" id="filterInfo" aria-live="polite"></p>
+    <div class="table-wrap"><table><thead><tr><th scope="col">Date</th><th scope="col">Exercise</th><th scope="col">Pain</th><th scope="col">Notes</th><th scope="col"><span class="note">Actions</span></th></tr></thead><tbody id="rows"></tbody></table></div>
     <p class="note">This is a personal diary, not medical advice and not a diagnosis tool. Always follow your own clinician's advice, and seek urgent care if something gets much worse.</p>
-    <button class="secondary" id="exportBtn" type="button">Download log as CSV</button>
-    <button class="secondary" id="clearBtn" type="button">Clear log</button>
+    <div class="btnrow">
+      <button class="secondary" id="exportBtn" type="button">Download log as CSV</button>
+      <button class="secondary" id="exportApptBtn" type="button">Download appointments as CSV</button>
+      <button class="secondary" id="exportJsonBtn" type="button">Backup as JSON</button>
+      <button class="secondary" id="printBtn" type="button">Print summary</button>
+      <button class="secondary" id="clearBtn" type="button">Clear log</button>
+    </div>
+    <label for="importFile" style="margin-top:12px">Restore from a JSON backup (merges, skips exact duplicates)</label>
+    <input id="importFile" type="file" accept="application/json,.json">
+    <p class="note" id="importMsg" aria-live="polite"></p>
   </div>
-  <p class="note" style="text-align:center">Xgo Recovery Tracker v1.1.3 — personal diary, demo only. Not medical advice.</p>
+
+  <div class="card" id="printSummary"><h2>Recovery summary — to take to your clinician</h2><p class="note" id="printMeta"></p><div id="printBody"></div><p class="note">Personal diary only. Not medical advice, not a diagnosis. Follow your own clinician's advice.</p></div>
+
+  <p class="note" style="text-align:center">Xgo Recovery Tracker v100.0 — personal diary, demo only. Not medical advice.</p>
 </main>
 <script>
-const KEY='xgo_recovery_v1', AKEY='xgo_recovery_appts_v1';
+const KEY='xgo_recovery_v100', AKEY='xgo_recovery_appts_v100', OLDKEY='xgo_recovery_v1', OLDAKEY='xgo_recovery_appts_v1', DISMISS_KEY='xgo_recovery_today_dismissed';
 let logs=[], appts=[];
-try{logs=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){logs=[]}
-try{appts=JSON.parse(localStorage.getItem(AKEY)||'[]')}catch(e){appts=[]}
+function loadJSON(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return []}}
+logs=loadJSON(KEY); appts=loadJSON(AKEY);
+if(!logs.length){const old=loadJSON(OLDKEY); if(old.length){logs=old; try{localStorage.removeItem(OLDKEY);}catch(e){}}}
+if(!appts.length){const old=loadJSON(OLDAKEY); if(old.length){appts=old; try{localStorage.removeItem(OLDAKEY);}catch(e){}}}
 const $=id=>document.getElementById(id);
-// Perf v1.1.3: cache DOM refs once + one shared escape map (was re-queried / re-built on every render)
-const dayEl=$('dayCount'),avgEl=$('avgPain'),weekEl=$('weekSummary'),rowsEl=$('rows'),apptEl=$('apptRows'),painEl=$('pain'),painValEl=$('painVal');
+const dayEl=$('dayCount'),avgEl=$('avgPain'),weekEl=$('weekSummary'),trendEl=$('trendLine'),rowsEl=$('rows'),apptEl=$('apptRows'),painEl=$('pain'),painValEl=$('painVal'),painDescEl=$('painDesc');
 const ESCMAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>ESCMAP[c]);
-// Perf v1.1.3: storage writes moved out of render() — render no longer hits localStorage on every call
+function painLabel(p){p=Number(p)||0; return p===0?'None':p<=3?'Mild':p<=6?'Moderate':p<=8?'High':'Severe';}
+function painClass(p){p=Number(p)||0; return p===0?'pain-none':p<=3?'pain-mild':p<=6?'pain-mod':p<=8?'pain-high':'pain-severe';}
+function isoDate(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function askConfirm(msg){try{const r=window.confirm(msg); return r===undefined?true:r;}catch(e){return true;}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(logs));localStorage.setItem(AKEY,JSON.stringify(appts));}catch(e){}}
+let editingIndex=-1, lastDeleted=null, searchTerm='', sortMode='newest';
+function csvCell(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';}
+function buildLogCsv(){return 'Date,Exercise,Pain,Notes\n'+logs.map(l=>[l.date,l.exercise,l.pain,l.notes||''].map(csvCell).join(',')).join('\n');}
+function buildApptCsv(){return 'When,What,Where\n'+appts.map(a=>[a.when,a.what,a.where||''].map(csvCell).join(',')).join('\n');}
+function download(name,content,type){window.__lastDownload={name:name,content:content,type:type}; try{if(typeof URL!=='undefined'&&URL.createObjectURL){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:type}));a.download=name;a.click();}}catch(e){}}
+function drawChart(){
+  const cv=$('painChart'), fb=$('chartFallback'); if(!cv||!fb)return;
+  const cutoff=new Date(); cutoff.setDate(cutoff.getDate()-29);
+  const pts=logs.filter(l=>l.date>=isoDate(cutoff)).slice().sort((a,b)=>a.date.localeCompare(b.date));
+  if(!pts.length){fb.textContent='No entries in the last 30 days yet — add a log entry to see your chart.'; try{const c=cv.getContext&&cv.getContext('2d'); if(c)c.clearRect(0,0,cv.width,cv.height);}catch(e){} return;}
+  fb.textContent='Recent entries: '+pts.map(p=>p.date+' — '+p.pain+'/10').join('; ')+'.';
+  let ctx=null; try{ctx=cv.getContext&&cv.getContext('2d');}catch(e){ctx=null;}
+  if(!ctx)return;
+  ctx.clearRect(0,0,cv.width,cv.height); ctx.strokeStyle='#2a4a35'; ctx.lineWidth=1;
+  for(let g=0;g<=10;g+=5){const y=150-(g/10)*130; ctx.beginPath(); ctx.moveTo(40,y); ctx.lineTo(620,y); ctx.stroke(); ctx.fillStyle='#a8cbb2'; ctx.font='11px system-ui'; ctx.fillText(String(g),8,y+4);}
+  const x=i=>pts.length===1?320:50+i*(540/Math.max(1,pts.length-1));
+  const y=p=>150-(Number(p)/10)*130;
+  ctx.strokeStyle='#4ade80'; ctx.lineWidth=2; ctx.beginPath();
+  pts.forEach((p,i)=>{const px=x(i),py=y(p.pain); if(i===0)ctx.moveTo(px,py); else ctx.lineTo(px,py);});
+  ctx.stroke();
+  pts.forEach((p,i)=>{ctx.fillStyle='#4ade80'; ctx.beginPath(); ctx.arc(x(i),y(p.pain),4,0,Math.PI*2); ctx.fill();});
+}
+function filteredLogs(){
+  let list=logs.map((l,i)=>({l:l,i:i}));
+  if(searchTerm){const q=searchTerm.toLowerCase(); list=list.filter(x=>(x.l.exercise+' '+(x.l.notes||'')).toLowerCase().includes(q));}
+  if(sortMode==='oldest')list.sort((a,b)=>a.l.date.localeCompare(b.l.date));
+  else if(sortMode==='pain-high')list.sort((a,b)=>Number(b.l.pain)-Number(a.l.pain));
+  else if(sortMode==='pain-low')list.sort((a,b)=>Number(a.l.pain)-Number(b.l.pain));
+  else list.sort((a,b)=>b.l.date.localeCompare(a.l.date)||b.i-a.i);
+  return list;
+}
 function render(){
-  // Perf v1.1.3: single pass over logs (was reduce + filter + sort + 2 map passes); one innerHTML write per table, cached refs
   dayEl.textContent=logs.length;
-  let painSum=0; const counts={}; let wkCount=0, wkPain=0;
-  const now=new Date(); const wa=new Date(now.getFullYear(),now.getMonth(),now.getDate()-6);
-  const wkIso=wa.getFullYear()+'-'+String(wa.getMonth()+1).padStart(2,'0')+'-'+String(wa.getDate()).padStart(2,'0');
+  let painSum=0, low=Infinity, high=-Infinity, monthCount=0;
+  const now=new Date(); const todayIso=isoDate(now);
+  const wa=new Date(now.getFullYear(),now.getMonth(),now.getDate()-6);
+  const wkIso=isoDate(wa); const prevWa=new Date(now.getFullYear(),now.getMonth(),now.getDate()-13);
+  const prevIso=isoDate(prevWa);
+  let wkCount=0, wkPain=0, prevCount=0, prevPain=0; const counts={};
+  const loggedDates=new Set();
   let h='';
-  for(let i=0;i<logs.length;i++){const l=logs[i],pn=Number(l.pain)||0; painSum+=pn;
+  const list=filteredLogs();
+  for(let i=0;i<logs.length;i++){const l=logs[i],pn=Number(l.pain)||0; painSum+=pn; if(pn<low)low=pn; if(pn>high)high=pn; loggedDates.add(l.date);
+    if(l.date.slice(0,7)===todayIso.slice(0,7))monthCount++;
     if(l.date>=wkIso){wkCount++; wkPain+=pn; counts[l.exercise]=(counts[l.exercise]||0)+1;}
-    h+='<tr><td>'+esc(l.date)+'</td><td>'+esc(l.exercise)+'</td><td>'+esc(l.pain)+' / 10</td><td>'+esc(l.notes||'')+'</td><td><button class="del" data-i="'+i+'">Delete</button></td></tr>';}
+    else if(l.date>=prevIso){prevCount++; prevPain+=pn;}}
   avgEl.textContent=logs.length?('Average pain: '+(painSum/logs.length).toFixed(1)+' / 10'):'';
-  // v1.1 weekly summary: last 7 days — days logged, most common exercise, average pain
   if(!wkCount){weekEl.textContent='Last 7 days: nothing logged yet.';}
   else {let top='',tv=-1; for(const k in counts){if(counts[k]>tv){tv=counts[k];top=k;}}
     weekEl.textContent='Last 7 days: '+wkCount+' day'+(wkCount===1?'':'s')+' logged · Most common: '+top+' · Average pain '+(wkPain/wkCount).toFixed(1)+' / 10';}
-  rowsEl.innerHTML=h||'<tr><td colspan="5">No entries yet.</td></tr>';
+  if(wkCount&&prevCount){const d=(wkPain/wkCount)-(prevPain/prevCount); trendEl.textContent='Trend vs previous 7 days: '+(d>0.05?'up '+d.toFixed(1):d<-0.05?'down '+Math.abs(d).toFixed(1):'about the same')+' — a diary trend only, not medical advice.';}
+  else trendEl.textContent='';
+  let streak=0; const cur=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  if(!loggedDates.has(todayIso))cur.setDate(cur.getDate()-1);
+  while(loggedDates.has(isoDate(cur))){streak++; cur.setDate(cur.getDate()-1);}
+  $('streakEl').textContent=streak+' day'+(streak===1?'':'s');
+  $('lowPainEl').textContent=logs.length?low+' / 10':'—';
+  $('highPainEl').textContent=logs.length?high+' / 10':'—';
+  $('monthEl').textContent=monthCount;
+  $('apptCountEl').textContent=appts.length;
+  $('lastEl').textContent=logs.length?logs.slice().sort((a,b)=>b.date.localeCompare(a.date))[0].date:'—';
+  for(let k=0;k<list.length;k++){const l=list[k].l, idx=list[k].i, pn=Number(l.pain)||0;
+    h+='<tr><td>'+esc(l.date)+'</td><td>'+esc(l.exercise)+'</td><td><span class="pain-dot '+painClass(pn)+'" aria-hidden="true"></span>'+esc(l.pain)+' / 10 · '+painLabel(pn)+'</td><td>'+esc(l.notes||'')+'</td><td><button class="edit" data-e="'+idx+'">Edit</button><button class="del" data-i="'+idx+'">Delete</button></td></tr>';}
+  rowsEl.innerHTML=h||'<tr><td colspan="5">No entries yet'+(searchTerm?' for this search':'')+'.</td></tr>';
+  $('filterInfo').textContent=searchTerm||sortMode!=='newest'?('Showing '+list.length+' of '+logs.length+' entries.'):'';
   let ah='';
   for(let i=0;i<appts.length;i++){const a=appts[i];
     ah+='<tr><td>'+esc(a.when.replace('T',' '))+'</td><td>'+esc(a.what)+'</td><td>'+esc(a.where||'')+'</td><td><button class="del" data-a="'+i+'">Delete</button></td></tr>';}
   apptEl.innerHTML=ah||'<tr><td colspan="4">No appointments added yet.</td></tr>';
+  const todayCard=$('todayCard');
+  let dismissed=''; try{dismissed=localStorage.getItem(DISMISS_KEY)||'';}catch(e){}
+  todayCard.hidden=!!(loggedDates.has(todayIso)||dismissed===todayIso);
+  $('printMeta').textContent='Printed '+todayIso+' · '+logs.length+' log entries · '+appts.length+' appointments listed · Personal diary only.';
+  $('printBody').innerHTML='<p>'+esc(weekEl.textContent)+' '+esc(trendEl.textContent)+'</p><p>Recent entries: '+esc(logs.slice(0,10).map(l=>l.date+' — '+l.exercise+' — '+l.pain+'/10').join('; ')||'None yet.')+'</p><p>Appointments: '+esc(appts.map(a=>a.when.replace('T',' ')+' — '+a.what).join('; ')||'None listed.')+'</p>';
+  drawChart();
 }
-var _d=new Date(); $('date').value=_d.getFullYear()+'-'+String(_d.getMonth()+1).padStart(2,'0')+'-'+String(_d.getDate()).padStart(2,'0'); // local date, not UTC
-painEl.addEventListener('input',()=>{painValEl.textContent=painEl.value;}); // Perf v1.1.3: cached refs; slider only touches one text node, no re-render
+function setToday(){const d=new Date(); $('date').value=isoDate(d);}
+setToday();
+function syncPain(){painValEl.textContent=painEl.value; painDescEl.textContent=painLabel(painEl.value);}
+painEl.addEventListener('input',syncPain); syncPain();
+function checkDup(){const ex=$('exercise').value.trim().toLowerCase(), dt=$('date').value; $('dupHint').hidden=!(ex&&dt&&logs.some((l,i)=>i!==editingIndex&&l.date===dt&&l.exercise.trim().toLowerCase()===ex));}
+$('exercise').addEventListener('input',checkDup); $('date').addEventListener('change',checkDup);
 $('form').addEventListener('submit',e=>{e.preventDefault();
-  const _ex=$('exercise').value.trim(); logs.unshift({date:$('date').value,exercise:_ex,pain:$('pain').value,notes:$('notes').value.trim()}); logDemo('Demo log entry added: '+_ex+' (simulated).');
-  $('exercise').value=''; $('notes').value=''; save(); render();});
+  const err=$('formError'); const ex=$('exercise').value.trim();
+  if(!ex||!$('date').value){err.hidden=false; err.textContent='Please add a date and an exercise / activity.'; return;}
+  err.hidden=true;
+  const entry={date:$('date').value,exercise:ex,pain:String(Number(painEl.value)||0),notes:$('notes').value.trim().slice(0,500)};
+  if(editingIndex>=0){logs[editingIndex]=entry; logDemo('Demo log entry updated: '+ex+' (simulated).'); editingIndex=-1; $('formTitle').textContent='Add a log entry'; $('submitBtn').textContent='Add log entry'; $('cancelEditBtn').hidden=true;}
+  else {logs.unshift(entry); logDemo('Demo log entry added: '+ex+' (simulated).');}
+  $('exercise').value=''; $('notes').value=''; $('dupHint').hidden=true; setToday(); painEl.value='3'; syncPain(); save(); render();});
+$('cancelEditBtn').addEventListener('click',()=>{editingIndex=-1; $('formTitle').textContent='Add a log entry'; $('submitBtn').textContent='Add log entry'; $('cancelEditBtn').hidden=true; $('exercise').value=''; $('notes').value=''; setToday(); painEl.value='3'; syncPain();});
 $('apptForm').addEventListener('submit',e=>{e.preventDefault();
-  const _aw=$('apptWhat').value.trim(); appts.push({when:$('apptDate').value,what:_aw,where:$('apptWhere').value.trim()}); logDemo('Demo appointment added: '+_aw+' (simulated).');
+  const aw=$('apptWhat').value.trim(); if(!aw||!$('apptDate').value)return;
+  appts.push({when:$('apptDate').value,what:aw,where:$('apptWhere').value.trim()}); logDemo('Demo appointment added: '+aw+' (simulated).');
   appts.sort((a,b)=>a.when.localeCompare(b.when)); $('apptWhat').value=''; $('apptWhere').value=''; save(); render();});
-document.addEventListener('click',e=>{if(!e.target.classList.contains('del'))return;
-  if(e.target.dataset.i!==undefined)logs.splice(Number(e.target.dataset.i),1);
-  if(e.target.dataset.a!==undefined)appts.splice(Number(e.target.dataset.a),1); save(); render();});
-$('clearBtn').addEventListener('click',()=>{if(confirm('Clear the whole log?')){logs=[];logDemo('Demo log entries cleared (simulated).');save();render();}});
-$('exportBtn').addEventListener('click',()=>{
-  const csv='Date,Exercise,Pain,Notes\n'+logs.map(l=>[l.date,l.exercise,l.pain,l.notes||''].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
-  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='xgo-recovery-log.csv'; a.click(); logDemo('Demo log downloaded as CSV (simulated export).');});
+$('searchInput').addEventListener('input',e=>{searchTerm=e.target.value.trim(); render();});
+$('sortSelect').addEventListener('change',e=>{sortMode=e.target.value; render();});
+document.addEventListener('click',e=>{
+  const ed=e.target.closest?e.target.closest('[data-e]'):null;
+  if(ed){const idx=Number(ed.dataset.e); const l=logs[idx]; if(!l)return; editingIndex=idx; $('date').value=l.date; $('exercise').value=l.exercise; painEl.value=l.pain; syncPain(); $('notes').value=l.notes||''; $('formTitle').textContent='Edit log entry'; $('submitBtn').textContent='Save changes'; $('cancelEditBtn').hidden=false; try{$('form').scrollIntoView();}catch(e){} return;}
+  if(!e.target.classList||!e.target.classList.contains('del'))return;
+  if(e.target.dataset.i!==undefined){const idx=Number(e.target.dataset.i); lastDeleted={type:'log',item:logs[idx],index:idx}; logs.splice(idx,1); $('undoText').textContent='Log entry deleted.'; $('undoBar').style.display='block';}
+  if(e.target.dataset.a!==undefined){const idx=Number(e.target.dataset.a); lastDeleted={type:'appt',item:appts[idx],index:idx}; appts.splice(idx,1); $('undoText').textContent='Appointment deleted.'; $('undoBar').style.display='block';}
+  save(); render();});
+$('undoBtn').addEventListener('click',()=>{if(!lastDeleted)return; if(lastDeleted.type==='log')logs.splice(Math.min(lastDeleted.index,logs.length),0,lastDeleted.item); else appts.splice(Math.min(lastDeleted.index,appts.length),0,lastDeleted.item); lastDeleted=null; $('undoBar').style.display='none'; save(); render(); logDemo('Demo delete undone (simulated).');});
+$('clearBtn').addEventListener('click',()=>{if(askConfirm('Clear the whole log?')){logs=[];logDemo('Demo log entries cleared (simulated).');save();render();}});
+$('exportBtn').addEventListener('click',()=>{download('xgo-recovery-log.csv',buildLogCsv(),'text/csv'); logDemo('Demo log downloaded as CSV (simulated export).');});
+$('exportApptBtn').addEventListener('click',()=>{download('xgo-recovery-appointments.csv',buildApptCsv(),'text/csv'); logDemo('Demo appointments downloaded as CSV (simulated export).');});
+$('exportJsonBtn').addEventListener('click',()=>{download('xgo-recovery-backup.json',JSON.stringify({app:'Xgo Recovery Tracker',version:'100.0',exported:new Date().toISOString(),logs:logs,appointments:appts},null,2),'application/json'); logDemo('Demo backup downloaded as JSON (simulated export).');});
+$('printBtn').addEventListener('click',()=>{render(); try{window.print();}catch(e){} logDemo('Demo summary prepared for printing (simulated).');});
+$('importFile').addEventListener('change',e=>{
+  const f=e.target.files&&e.target.files[0]; if(!f)return;
+  const msg=$('importMsg');
+  function handle(text){try{const data=JSON.parse(text); const inLogs=Array.isArray(data)?data:(data.logs||[]); const inAppts=data.appointments||[];
+    let added=0, skipped=0;
+    inLogs.forEach(l=>{if(l&&l.date&&l.exercise){const key=l.date+'|'+String(l.exercise).trim().toLowerCase()+'|'+String(l.pain||''); if(logs.some(x=>x.date+'|'+x.exercise.trim().toLowerCase()+'|'+String(x.pain||'')===key))skipped++; else {logs.unshift({date:String(l.date),exercise:String(l.exercise).slice(0,120),pain:String(l.pain==null?'':l.pain),notes:String(l.notes||'').slice(0,500)}); added++;}}});
+    inAppts.forEach(a=>{if(a&&a.when&&a.what&&!appts.some(x=>x.when===a.when&&x.what===a.what))appts.push({when:String(a.when),what:String(a.what).slice(0,120),where:String(a.where||'').slice(0,120)});});
+    appts.sort((a,b)=>a.when.localeCompare(b.when)); save(); render(); msg.textContent='Imported '+added+' log entries ('+skipped+' exact duplicates skipped).'; logDemo('Demo backup imported: '+added+' entries (simulated).');}
+    catch(err){msg.textContent='That file is not a valid Xgo Recovery Tracker JSON backup.';}}
+  if(typeof FileReader!=='undefined'){const r=new FileReader(); r.onload=()=>handle(String(r.result)); r.readAsText(f);} else if(f.text){f.text().then(handle);} else {msg.textContent='Import is not supported in this browser.';}
+});
+$('todayGoBtn').addEventListener('click',()=>{try{$('form').scrollIntoView();}catch(e){} $('exercise').focus();});
+$('todayDismissBtn').addEventListener('click',()=>{try{localStorage.setItem(DISMISS_KEY,isoDate(new Date()));}catch(e){} render();});
 const __logEl=document.getElementById('demoLog');
-function logDemo(msg){if(!__logEl)return;const li=document.createElement('li');const t=new Date();const p2=n=>String(n).padStart(2,'0');const tm=document.createElement('time');tm.textContent=p2(t.getHours())+':'+p2(t.getMinutes())+':'+p2(t.getSeconds());const sp=document.createElement('span');sp.textContent=msg;li.append(tm,sp);__logEl.prepend(li);while(__logEl.children.length>8)__logEl.lastChild.remove();} // Perf v1.1.3: textContent, no innerHTML parse
-document.getElementById('clearLogBtn').addEventListener('click',()=>{__logEl.innerHTML='';logDemo('Demo log cleared \u2014 simulated entries only.');});
-logDemo('Demo log started \u2014 simulated entries only.');
-logDemo('Demo diary ready \u2014 personal diary only, not medical advice.');
+function logDemo(msg){if(!__logEl)return;const li=document.createElement('li');const t=new Date();const p2=n=>String(n).padStart(2,'0');const tm=document.createElement('time');tm.textContent=p2(t.getHours())+':'+p2(t.getMinutes())+':'+p2(t.getSeconds());const sp=document.createElement('span');sp.textContent=msg;li.append(tm,sp);__logEl.prepend(li);while(__logEl.children.length>8)__logEl.lastChild.remove();}
+document.getElementById('clearLogBtn').addEventListener('click',()=>{__logEl.innerHTML='';logDemo('Demo log cleared — simulated entries only.');});
+logDemo('Demo log started — simulated entries only.');
+logDemo('Demo diary ready — personal diary only, not medical advice.');
 render();
 </script>
 </body>
