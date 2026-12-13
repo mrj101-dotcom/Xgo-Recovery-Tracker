@@ -1,6 +1,14 @@
-# Xgo Recovery Tracker — v1.1.2
+# Xgo Recovery Tracker — v1.1.3
 
 A simple, private diary for recovery: log exercises, pain levels, notes and appointments, and see your progress over time.
+
+## What's new in v1.1.3 — Peak Performance upgrade
+- Faster rendering: day count, average pain, weekly summary and both tables now computed in a single pass over the log (was a reduce + filter + sort + two map passes); DOM refs cached once; one table write per table.
+- Storage writes moved out of render() — localStorage is now written synchronously only when the log or appointments actually change.
+- Pain slider now only updates its own label (cached refs), with no re-render at all while sliding.
+- Demo log now builds entries with textContent instead of parsing innerHTML.
+- Smoother touch: `touch-action: manipulation` on buttons/inputs, below-fold cards use `content-visibility: auto` so off-screen paint is skipped.
+- No features removed, no prices changed. All features, demo labelling and honest limits unchanged.
 
 ## What's new in v1.1.2
 - 2027-spec polish: glassy cards with soft shadows and rounded corners, tighter header, tabular numbers, larger touch targets (44px), focus-visible outlines, responsive phone + desktop layout, and a small on-screen demo log ("Demo log · simulated entries only", timestamped, capped at 8, with Clear).
@@ -42,3 +50,5 @@ Local draft only. Not published, not on GitHub, not on Gumroad. Awaiting Joel's 
 ## Testing
 
 v1.1.2 re-test, 13 Dec 2026: `node --check` pass; jsdom 8/8 pass — page loads, demo log seeded with 2 entries and labelled "Demo log · simulated entries only", core actions work and are logged, Clear log works.
+
+v1.1.3 re-test, 13 Dec 2026: `node --check` pass; jsdom 9/9 pass — page loads, demo log seeded with 2 entries and labelled "Demo log · simulated entries only", log/appointment add, delete, pain slider and weekly summary work and are logged, Clear log works.

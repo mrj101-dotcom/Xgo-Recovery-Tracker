@@ -17,7 +17,7 @@
   table{width:100%;border-collapse:collapse} td,th{padding:8px;border-bottom:1px solid #2a4a35;text-align:left}
   .del{width:auto;padding:4px 10px;margin:0;background:#7f1d1d;color:#fff}
   .note{font-size:.85em;color:#a8cbb2}
-  .big{font-size:1.6em;font-weight:700;font-variant-numeric:tabular-nums} body{line-height:1.5} button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #4ade80;outline-offset:2px} button,input,select,textarea{min-height:44px} table{font-variant-numeric:tabular-nums}
+  .big{font-size:1.6em;font-weight:700;font-variant-numeric:tabular-nums} body{line-height:1.5} button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #4ade80;outline-offset:2px} button,input,select,textarea{min-height:44px} button,input,select,textarea{touch-action:manipulation;-webkit-tap-highlight-color:transparent} .card{content-visibility:auto;contain-intrinsic-size:auto 220px} table{font-variant-numeric:tabular-nums}
   .demo-log{list-style:none;padding:0;margin:8px 0 0;max-height:180px;overflow:auto;font-size:.88em} .demo-log li{padding:7px 0;border-bottom:1px solid #2a4a35;display:flex;gap:8px} .demo-log time{color:#a8cbb2;flex-shrink:0;font-variant-numeric:tabular-nums} .log-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap} .log-head button{width:auto;margin:0;padding:8px 14px;min-height:40px}
   @media (max-width:600px){main{padding:12px}}
 </style>
@@ -54,7 +54,7 @@
     <button class="secondary" id="exportBtn" type="button">Download log as CSV</button>
     <button class="secondary" id="clearBtn" type="button">Clear log</button>
   </div>
-  <p class="note" style="text-align:center">Xgo Recovery Tracker v1.1.2 — personal diary, demo only. Not medical advice.</p>
+  <p class="note" style="text-align:center">Xgo Recovery Tracker v1.1.3 — personal diary, demo only. Not medical advice.</p>
 </main>
 <script>
 const KEY='xgo_recovery_v1', AKEY='xgo_recovery_appts_v1';
@@ -62,42 +62,50 @@ let logs=[], appts=[];
 try{logs=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){logs=[]}
 try{appts=JSON.parse(localStorage.getItem(AKEY)||'[]')}catch(e){appts=[]}
 const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Perf v1.1.3: cache DOM refs once + one shared escape map (was re-queried / re-built on every render)
+const dayEl=$('dayCount'),avgEl=$('avgPain'),weekEl=$('weekSummary'),rowsEl=$('rows'),apptEl=$('apptRows'),painEl=$('pain'),painValEl=$('painVal');
+const ESCMAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>ESCMAP[c]);
+// Perf v1.1.3: storage writes moved out of render() — render no longer hits localStorage on every call
+function save(){try{localStorage.setItem(KEY,JSON.stringify(logs));localStorage.setItem(AKEY,JSON.stringify(appts));}catch(e){}}
 function render(){
-  $('dayCount').textContent=logs.length;
-  $('avgPain').textContent=logs.length?('Average pain: '+(logs.reduce((a,l)=>a+Number(l.pain),0)/logs.length).toFixed(1)+' / 10'):'';
+  // Perf v1.1.3: single pass over logs (was reduce + filter + sort + 2 map passes); one innerHTML write per table, cached refs
+  dayEl.textContent=logs.length;
+  let painSum=0; const counts={}; let wkCount=0, wkPain=0;
+  const now=new Date(); const wa=new Date(now.getFullYear(),now.getMonth(),now.getDate()-6);
+  const wkIso=wa.getFullYear()+'-'+String(wa.getMonth()+1).padStart(2,'0')+'-'+String(wa.getDate()).padStart(2,'0');
+  let h='';
+  for(let i=0;i<logs.length;i++){const l=logs[i],pn=Number(l.pain)||0; painSum+=pn;
+    if(l.date>=wkIso){wkCount++; wkPain+=pn; counts[l.exercise]=(counts[l.exercise]||0)+1;}
+    h+='<tr><td>'+esc(l.date)+'</td><td>'+esc(l.exercise)+'</td><td>'+esc(l.pain)+' / 10</td><td>'+esc(l.notes||'')+'</td><td><button class="del" data-i="'+i+'">Delete</button></td></tr>';}
+  avgEl.textContent=logs.length?('Average pain: '+(painSum/logs.length).toFixed(1)+' / 10'):'';
   // v1.1 weekly summary: last 7 days — days logged, most common exercise, average pain
-  (function(){
-    const now=new Date(); const weekAgo=new Date(now.getFullYear(),now.getMonth(),now.getDate()-6);
-    const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-    const wk=logs.filter(l=>l.date>=iso(weekAgo));
-    if(!wk.length){$('weekSummary').textContent='Last 7 days: nothing logged yet.';return;}
-    const counts={}; wk.forEach(l=>{counts[l.exercise]=(counts[l.exercise]||0)+1});
-    const top=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0];
-    const avg=(wk.reduce((a,l)=>a+Number(l.pain),0)/wk.length).toFixed(1);
-    $('weekSummary').textContent='Last 7 days: '+wk.length+' day'+(wk.length===1?'':'s')+' logged · Most common: '+top+' · Average pain '+avg+' / 10';
-  })();
-  $('rows').innerHTML=logs.map((l,i)=>'<tr><td>'+esc(l.date)+'</td><td>'+esc(l.exercise)+'</td><td>'+esc(l.pain)+' / 10</td><td>'+esc(l.notes||'')+'</td><td><button class="del" data-i="'+i+'">Delete</button></td></tr>').join('')||'<tr><td colspan="5">No entries yet.</td></tr>';
-  $('apptRows').innerHTML=appts.map((a,i)=>'<tr><td>'+esc(a.when.replace('T',' '))+'</td><td>'+esc(a.what)+'</td><td>'+esc(a.where||'')+'</td><td><button class="del" data-a="'+i+'">Delete</button></td></tr>').join('')||'<tr><td colspan="4">No appointments added yet.</td></tr>';
-  try{localStorage.setItem(KEY,JSON.stringify(logs)); localStorage.setItem(AKEY,JSON.stringify(appts));}catch(e){}
+  if(!wkCount){weekEl.textContent='Last 7 days: nothing logged yet.';}
+  else {let top='',tv=-1; for(const k in counts){if(counts[k]>tv){tv=counts[k];top=k;}}
+    weekEl.textContent='Last 7 days: '+wkCount+' day'+(wkCount===1?'':'s')+' logged · Most common: '+top+' · Average pain '+(wkPain/wkCount).toFixed(1)+' / 10';}
+  rowsEl.innerHTML=h||'<tr><td colspan="5">No entries yet.</td></tr>';
+  let ah='';
+  for(let i=0;i<appts.length;i++){const a=appts[i];
+    ah+='<tr><td>'+esc(a.when.replace('T',' '))+'</td><td>'+esc(a.what)+'</td><td>'+esc(a.where||'')+'</td><td><button class="del" data-a="'+i+'">Delete</button></td></tr>';}
+  apptEl.innerHTML=ah||'<tr><td colspan="4">No appointments added yet.</td></tr>';
 }
 var _d=new Date(); $('date').value=_d.getFullYear()+'-'+String(_d.getMonth()+1).padStart(2,'0')+'-'+String(_d.getDate()).padStart(2,'0'); // local date, not UTC
-$('pain').addEventListener('input',()=>$('painVal').textContent=$('pain').value);
+painEl.addEventListener('input',()=>{painValEl.textContent=painEl.value;}); // Perf v1.1.3: cached refs; slider only touches one text node, no re-render
 $('form').addEventListener('submit',e=>{e.preventDefault();
   const _ex=$('exercise').value.trim(); logs.unshift({date:$('date').value,exercise:_ex,pain:$('pain').value,notes:$('notes').value.trim()}); logDemo('Demo log entry added: '+_ex+' (simulated).');
-  $('exercise').value=''; $('notes').value=''; render();});
+  $('exercise').value=''; $('notes').value=''; save(); render();});
 $('apptForm').addEventListener('submit',e=>{e.preventDefault();
   const _aw=$('apptWhat').value.trim(); appts.push({when:$('apptDate').value,what:_aw,where:$('apptWhere').value.trim()}); logDemo('Demo appointment added: '+_aw+' (simulated).');
-  appts.sort((a,b)=>a.when.localeCompare(b.when)); $('apptWhat').value=''; $('apptWhere').value=''; render();});
+  appts.sort((a,b)=>a.when.localeCompare(b.when)); $('apptWhat').value=''; $('apptWhere').value=''; save(); render();});
 document.addEventListener('click',e=>{if(!e.target.classList.contains('del'))return;
   if(e.target.dataset.i!==undefined)logs.splice(Number(e.target.dataset.i),1);
-  if(e.target.dataset.a!==undefined)appts.splice(Number(e.target.dataset.a),1); render();});
-$('clearBtn').addEventListener('click',()=>{if(confirm('Clear the whole log?')){logs=[];logDemo('Demo log entries cleared (simulated).');render();}});
+  if(e.target.dataset.a!==undefined)appts.splice(Number(e.target.dataset.a),1); save(); render();});
+$('clearBtn').addEventListener('click',()=>{if(confirm('Clear the whole log?')){logs=[];logDemo('Demo log entries cleared (simulated).');save();render();}});
 $('exportBtn').addEventListener('click',()=>{
   const csv='Date,Exercise,Pain,Notes\n'+logs.map(l=>[l.date,l.exercise,l.pain,l.notes||''].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='xgo-recovery-log.csv'; a.click(); logDemo('Demo log downloaded as CSV (simulated export).');});
 const __logEl=document.getElementById('demoLog');
-function logDemo(msg){if(!__logEl)return;const li=document.createElement('li');const t=new Date();const p2=n=>String(n).padStart(2,'0');li.innerHTML='<time>'+p2(t.getHours())+':'+p2(t.getMinutes())+':'+p2(t.getSeconds())+'</time><span>'+msg+'</span>';__logEl.prepend(li);while(__logEl.children.length>8)__logEl.lastChild.remove();}
+function logDemo(msg){if(!__logEl)return;const li=document.createElement('li');const t=new Date();const p2=n=>String(n).padStart(2,'0');const tm=document.createElement('time');tm.textContent=p2(t.getHours())+':'+p2(t.getMinutes())+':'+p2(t.getSeconds());const sp=document.createElement('span');sp.textContent=msg;li.append(tm,sp);__logEl.prepend(li);while(__logEl.children.length>8)__logEl.lastChild.remove();} // Perf v1.1.3: textContent, no innerHTML parse
 document.getElementById('clearLogBtn').addEventListener('click',()=>{__logEl.innerHTML='';logDemo('Demo log cleared \u2014 simulated entries only.');});
 logDemo('Demo log started \u2014 simulated entries only.');
 logDemo('Demo diary ready \u2014 personal diary only, not medical advice.');
