@@ -6,10 +6,10 @@
 <title>Xgo Recovery Tracker</title>
 <style>
   *{box-sizing:border-box} body{font-family:system-ui,Arial,sans-serif;margin:0;background:#0e1a12;color:#eaf7ee}
-  header{padding:20px;text-align:center;background:linear-gradient(135deg,#4ade80,#0e7a3d)}
+  header{padding:14px 16px;text-align:center;background:linear-gradient(135deg,#4ade80,#0e7a3d)}
   header h1{margin:0;color:#04160a} header p{margin:6px 0 0;color:#0b3d1e}
   main{max-width:720px;margin:0 auto;padding:16px}
-  .card{background:#16281c;border:1px solid #2a4a35;border-radius:12px;padding:14px;margin:12px 0}
+  .card{background:rgba(22,40,28,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid #2a4a35;border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 8px 24px rgba(0,0,0,.25)}
   label{display:block;margin:8px 0 4px;color:#a8cbb2}
   input,select,textarea,button{width:100%;padding:10px;border-radius:8px;border:1px solid #2a4a35;background:#0b1a10;color:#eaf7ee;font-size:1em}
   button{background:#4ade80;color:#04160a;font-weight:700;border:0;cursor:pointer;margin-top:10px}
@@ -17,13 +17,16 @@
   table{width:100%;border-collapse:collapse} td,th{padding:8px;border-bottom:1px solid #2a4a35;text-align:left}
   .del{width:auto;padding:4px 10px;margin:0;background:#7f1d1d;color:#fff}
   .note{font-size:.85em;color:#a8cbb2}
-  .big{font-size:1.6em;font-weight:700}
+  .big{font-size:1.6em;font-weight:700;font-variant-numeric:tabular-nums} body{line-height:1.5} button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #4ade80;outline-offset:2px} button,input,select,textarea{min-height:44px} table{font-variant-numeric:tabular-nums}
+  .demo-log{list-style:none;padding:0;margin:8px 0 0;max-height:180px;overflow:auto;font-size:.88em} .demo-log li{padding:7px 0;border-bottom:1px solid #2a4a35;display:flex;gap:8px} .demo-log time{color:#a8cbb2;flex-shrink:0;font-variant-numeric:tabular-nums} .log-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap} .log-head button{width:auto;margin:0;padding:8px 14px;min-height:40px}
+  @media (max-width:600px){main{padding:12px}}
 </style>
 </head>
 <body>
-<header><h1>Xgo Recovery Tracker</h1><p>A simple diary for exercises, appointments and how you're feeling. Your notes stay on your device.</p></header>
+<header><h1><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#04160a" stroke-width="2" aria-hidden="true"><path d="M12 21C7 16.5 2 13 2 8.5 2 5.5 4.5 3 7.5 3c1.7 0 3.3.9 4.5 2.4C13.2 3.9 14.8 3 16.5 3 19.5 3 22 5.5 22 8.5c0 4.5-5 8-10 12.5z"/></svg> Xgo Recovery Tracker</h1><p>A simple diary for exercises, appointments and how you're feeling. Your notes stay on your device.</p></header>
 <main>
   <div class="card"><span class="note">Days logged</span><div class="big" id="dayCount">0</div><p class="note" id="avgPain"></p><p class="note" id="weekSummary"></p></div>
+  <div class="card" aria-label="Demo log"><div class="log-head"><h2 style="margin:0;font-size:1em">Demo log</h2><button class="secondary" id="clearLogBtn" type="button" style="width:auto;margin:0">Clear log</button></div><p class="note" style="margin:4px 0 0">Demo log &middot; simulated entries only</p><ul class="demo-log" id="demoLog"></ul><p class="note">Privacy: your diary stays on this device only (localStorage) &mdash; nothing is sent anywhere, no account, no tracking. Not medical advice.</p></div>
   <form id="form" class="card">
     <label for="date">Date</label><input id="date" type="date" required>
     <label for="exercise">Exercise / activity</label>
@@ -51,7 +54,7 @@
     <button class="secondary" id="exportBtn" type="button">Download log as CSV</button>
     <button class="secondary" id="clearBtn" type="button">Clear log</button>
   </div>
-  <p class="note" style="text-align:center">Xgo Recovery Tracker v1.1 — personal diary, demo only. Not medical advice.</p>
+  <p class="note" style="text-align:center">Xgo Recovery Tracker v1.1.2 — personal diary, demo only. Not medical advice.</p>
 </main>
 <script>
 const KEY='xgo_recovery_v1', AKEY='xgo_recovery_appts_v1';
@@ -63,6 +66,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function render(){
   $('dayCount').textContent=logs.length;
   $('avgPain').textContent=logs.length?('Average pain: '+(logs.reduce((a,l)=>a+Number(l.pain),0)/logs.length).toFixed(1)+' / 10'):'';
+  // v1.1 weekly summary: last 7 days — days logged, most common exercise, average pain
   (function(){
     const now=new Date(); const weekAgo=new Date(now.getFullYear(),now.getMonth(),now.getDate()-6);
     const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -75,23 +79,28 @@ function render(){
   })();
   $('rows').innerHTML=logs.map((l,i)=>'<tr><td>'+esc(l.date)+'</td><td>'+esc(l.exercise)+'</td><td>'+esc(l.pain)+' / 10</td><td>'+esc(l.notes||'')+'</td><td><button class="del" data-i="'+i+'">Delete</button></td></tr>').join('')||'<tr><td colspan="5">No entries yet.</td></tr>';
   $('apptRows').innerHTML=appts.map((a,i)=>'<tr><td>'+esc(a.when.replace('T',' '))+'</td><td>'+esc(a.what)+'</td><td>'+esc(a.where||'')+'</td><td><button class="del" data-a="'+i+'">Delete</button></td></tr>').join('')||'<tr><td colspan="4">No appointments added yet.</td></tr>';
-  localStorage.setItem(KEY,JSON.stringify(logs)); localStorage.setItem(AKEY,JSON.stringify(appts));
+  try{localStorage.setItem(KEY,JSON.stringify(logs)); localStorage.setItem(AKEY,JSON.stringify(appts));}catch(e){}
 }
-var _d=new Date(); $('date').value=_d.getFullYear()+'-'+String(_d.getMonth()+1).padStart(2,'0')+'-'+String(_d.getDate()).padStart(2,'0');
+var _d=new Date(); $('date').value=_d.getFullYear()+'-'+String(_d.getMonth()+1).padStart(2,'0')+'-'+String(_d.getDate()).padStart(2,'0'); // local date, not UTC
 $('pain').addEventListener('input',()=>$('painVal').textContent=$('pain').value);
 $('form').addEventListener('submit',e=>{e.preventDefault();
-  logs.unshift({date:$('date').value,exercise:$('exercise').value.trim(),pain:$('pain').value,notes:$('notes').value.trim()});
+  const _ex=$('exercise').value.trim(); logs.unshift({date:$('date').value,exercise:_ex,pain:$('pain').value,notes:$('notes').value.trim()}); logDemo('Demo log entry added: '+_ex+' (simulated).');
   $('exercise').value=''; $('notes').value=''; render();});
 $('apptForm').addEventListener('submit',e=>{e.preventDefault();
-  appts.push({when:$('apptDate').value,what:$('apptWhat').value.trim(),where:$('apptWhere').value.trim()});
+  const _aw=$('apptWhat').value.trim(); appts.push({when:$('apptDate').value,what:_aw,where:$('apptWhere').value.trim()}); logDemo('Demo appointment added: '+_aw+' (simulated).');
   appts.sort((a,b)=>a.when.localeCompare(b.when)); $('apptWhat').value=''; $('apptWhere').value=''; render();});
 document.addEventListener('click',e=>{if(!e.target.classList.contains('del'))return;
   if(e.target.dataset.i!==undefined)logs.splice(Number(e.target.dataset.i),1);
   if(e.target.dataset.a!==undefined)appts.splice(Number(e.target.dataset.a),1); render();});
-$('clearBtn').addEventListener('click',()=>{if(confirm('Clear the whole log?')){logs=[];render();}});
+$('clearBtn').addEventListener('click',()=>{if(confirm('Clear the whole log?')){logs=[];logDemo('Demo log entries cleared (simulated).');render();}});
 $('exportBtn').addEventListener('click',()=>{
   const csv='Date,Exercise,Pain,Notes\n'+logs.map(l=>[l.date,l.exercise,l.pain,l.notes||''].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
-  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='xgo-recovery-log.csv'; a.click();});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='xgo-recovery-log.csv'; a.click(); logDemo('Demo log downloaded as CSV (simulated export).');});
+const __logEl=document.getElementById('demoLog');
+function logDemo(msg){if(!__logEl)return;const li=document.createElement('li');const t=new Date();const p2=n=>String(n).padStart(2,'0');li.innerHTML='<time>'+p2(t.getHours())+':'+p2(t.getMinutes())+':'+p2(t.getSeconds())+'</time><span>'+msg+'</span>';__logEl.prepend(li);while(__logEl.children.length>8)__logEl.lastChild.remove();}
+document.getElementById('clearLogBtn').addEventListener('click',()=>{__logEl.innerHTML='';logDemo('Demo log cleared \u2014 simulated entries only.');});
+logDemo('Demo log started \u2014 simulated entries only.');
+logDemo('Demo diary ready \u2014 personal diary only, not medical advice.');
 render();
 </script>
 </body>
